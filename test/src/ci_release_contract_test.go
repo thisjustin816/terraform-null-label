@@ -11,13 +11,16 @@ import (
 )
 
 func TestCIPublishingContracts(t *testing.T) {
+	const pinnedAtmosAction = `(?m)^[ \t]+uses: cloudposse/github-action-setup-atmos@[0-9a-f]{40}([ \t]+#.*)?[ \t]*$`
+
 	t.Run("CI runs the complete matrix with optional gates on the newest Terraform", func(t *testing.T) {
 		workflow := readRepositoryText(t, ".github", "workflows", "branch.yml")
+		atmosStep := workflowStep(t, workflow, "Set up Atmos")
 
 		assert.Contains(t, workflow, "terraform-version:\n          - 1.3.2\n          - 1.15.8")
 		assert.Contains(t, workflow, "terraform_version: ${{ matrix.terraform-version }}")
 		assert.Contains(t, workflow, "if: matrix.terraform-version == '1.15.8'")
-		assert.Contains(t, workflow, "uses: cloudposse/github-action-setup-atmos@v3.5.0")
+		assert.Regexp(t, pinnedAtmosAction, atmosStep)
 		assert.Contains(t, workflow, "atmos-version: 1.216.0")
 		assert.Contains(t, workflow, "RUN_OPTIONAL_GATES: ${{ matrix.terraform-version == '1.15.8' }}")
 		assert.Contains(t, workflow, "./scripts/Publish-TerraformModule.ps1")
@@ -89,7 +92,7 @@ func TestCIPublishingContracts(t *testing.T) {
 		assert.NotContains(t, goStep, "if:")
 		assert.NotContains(t, atmosStep, "if:")
 		assert.NotContains(t, publishStep, "if:")
-		assert.Contains(t, atmosStep, "uses: cloudposse/github-action-setup-atmos@v3.5.0")
+		assert.Regexp(t, pinnedAtmosAction, atmosStep)
 		assert.Contains(t, atmosStep, "atmos-version: 1.216.0")
 		assert.Contains(t, publishStep, "./scripts/Publish-TerraformModule.ps1 -Version $env:VERSION -Push")
 		assert.Contains(t, releaseStep, "if: steps.release.outputs.release_required == 'true'")
